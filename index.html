@@ -1,0 +1,2050 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>KAIRO — Identity Gate & Portal</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-obsidian: #05070c;
+      --glass-bg: rgba(12, 17, 28, 0.72);
+      --glass-border: rgba(148, 163, 184, 0.14);
+      --cyan: #22d3ee;
+      --cyan-soft: rgba(34, 211, 238, 0.16);
+      --emerald: #10b981;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg-obsidian);
+      color: #f1f5f9;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    /* Ambient obsidian backdrop */
+    .obsidian-bg {
+      background:
+        radial-gradient(circle at 18% 12%, rgba(34, 211, 238, 0.11), transparent 36%),
+        radial-gradient(circle at 86% 24%, rgba(56, 189, 248, 0.08), transparent 34%),
+        radial-gradient(circle at 50% 92%, rgba(16, 185, 129, 0.06), transparent 40%),
+        linear-gradient(180deg, #05070c 0%, #070b14 55%, #04060a 100%);
+    }
+
+    .grid-overlay {
+      background-image:
+        linear-gradient(rgba(34, 211, 238, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(34, 211, 238, 0.03) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    .glass-card {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      box-shadow:
+        0 20px 60px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .glass-sub {
+      background: rgba(15, 23, 42, 0.58);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+    }
+
+    .kairo-glow {
+      filter: drop-shadow(0 0 16px rgba(34, 211, 238, 0.42));
+    }
+
+    /* Scan brackets around 6-digit OTP */
+    .otp-frame {
+      position: relative;
+      padding: 14px 10px;
+    }
+    .otp-frame::before,
+    .otp-frame::after,
+    .otp-frame-inner::before,
+    .otp-frame-inner::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      border-color: rgba(34, 211, 238, 0.65);
+      border-style: solid;
+      pointer-events: none;
+    }
+    .otp-frame::before { top: 0; left: 0; border-width: 2px 0 0 2px; border-top-left-radius: 6px; }
+    .otp-frame::after { top: 0; right: 0; border-width: 2px 2px 0 0; border-top-right-radius: 6px; }
+    .otp-frame-inner::before { bottom: 0; left: 0; border-width: 0 0 2px 2px; border-bottom-left-radius: 6px; }
+    .otp-frame-inner::after { bottom: 0; right: 0; border-width: 0 2px 2px 0; border-bottom-right-radius: 6px; }
+
+    .otp-box {
+      width: 100%;
+      aspect-ratio: 0.86 / 1;
+      max-width: 48px;
+      text-align: center;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #f8fafc;
+      background: rgba(2, 6, 17, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      outline: none;
+      transition: all 0.18s ease;
+    }
+    .otp-box:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18), 0 0 18px rgba(34, 211, 238, 0.22);
+      transform: translateY(-1px);
+    }
+    .otp-box.otp-error {
+      border-color: var(--danger) !important;
+      color: #fca5a5 !important;
+      background: rgba(127, 29, 29, 0.35) !important;
+      box-shadow: 0 0 16px rgba(239, 68, 68, 0.32) !important;
+    }
+    .otp-box.otp-success {
+      border-color: var(--emerald) !important;
+      color: #6ee7b7 !important;
+      background: rgba(6, 78, 59, 0.38) !important;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.35) !important;
+    }
+
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-8px); }
+      36% { transform: translateX(8px); }
+      54% { transform: translateX(-6px); }
+      72% { transform: translateX(6px); }
+      88% { transform: translateX(-3px); }
+    }
+    .shake {
+      animation: shakeX 0.42s ease;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.88); }
+    }
+    .pulse-dot {
+      animation: pulseDot 1.9s infinite ease-in-out;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in {
+      animation: fadeSlideUp 0.28s ease forwards;
+    }
+
+    @keyframes scanLine {
+      0% { top: 8%; opacity: 0.25; }
+      50% { top: 88%; opacity: 0.95; }
+      100% { top: 8%; opacity: 0.25; }
+    }
+    .face-scan-line {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #22d3ee, transparent);
+      box-shadow: 0 0 14px #22d3ee;
+      animation: scanLine 2.1s infinite ease-in-out;
+    }
+
+    @keyframes cursorBlink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .blink {
+      animation: cursorBlink 1s infinite;
+    }
+
+    /* Toggle switch */
+    .switch-track {
+      width: 44px;
+      height: 24px;
+      border-radius: 9999px;
+      background: rgba(51, 65, 85, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      position: relative;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .switch-track.active {
+      background: rgba(16, 185, 129, 0.26);
+      border-color: rgba(16, 185, 129, 0.7);
+    }
+    .switch-track.danger-active {
+      background: rgba(239, 68, 68, 0.28);
+      border-color: rgba(239, 68, 68, 0.85);
+    }
+    .switch-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #cbd5e1;
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .switch-track.active .switch-thumb {
+      transform: translateX(20px);
+      background: #34d399;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.75);
+    }
+    .switch-track.danger-active .switch-thumb {
+      transform: translateX(20px);
+      background: #f87171;
+      box-shadow: 0 0 12px rgba(248, 113, 113, 0.85);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 9999px; }
+
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes meshPulse {
+      0%, 100% { opacity: 0.78; }
+      50% { opacity: 1; }
+    }
+    .hud-ring-spin {
+      animation: slowSpin 16s linear infinite;
+    }
+    .face-mesh-svg {
+      animation: meshPulse 2s ease-in-out infinite;
+    }
+    .hidden-view { display: none !important; }
+  </style>
+</head>
+<body class="obsidian-bg grid-overlay min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] flex flex-col gap-2 w-[92%] max-w-sm pointer-events-none"></div>
+
+  <!-- Supabase Settings Modal (Optional live key entry) -->
+  <div id="supabase-modal" class="hidden-view fixed inset-0 z-[100] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-md rounded-2xl p-5 fade-in">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+          <h3 class="text-sm font-semibold text-white">Supabase Auth Config</h3>
+        </div>
+        <button id="close-supabase-modal" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <p class="text-xs text-slate-400 leading-relaxed mb-4">
+        Paste your Supabase <span class="text-cyan-300 font-mono-tech">sb_publishable_...</span> key to send live 6-digit OTPs via your Gmail SMTP setup. Leave blank to test in Preview Mode.
+      </p>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Project URL</label>
+          <input id="cfg-sb-url" type="url" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/70 px-3 py-2.5 text-xs text-slate-100 font-mono-tech focus:outline-none focus:border-cyan-400" placeholder="https://inykfmhkzaanlpeufxpu.supabase.co" />
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1">Publishable Key (safe for browser)</label>
+          <input id="cfg-sb-key" type="password" class="w-full rounded-xl bg-slate-950/80 border border-slate-700/70 px-3 py-2.5 text-xs text-slate-100 font-mono-tech focus:outline-none focus:border-cyan-400" placeholder="sb_publishable_..." />
+        </div>
+        <div id="cfg-status-line" class="text-[11px] text-slate-400"></div>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button id="clear-sb-cfg" type="button" class="px-3 py-2 rounded-xl text-xs text-slate-300 hover:text-white border border-slate-700/70 hover:bg-slate-800/60">Use Preview</button>
+          <button id="save-sb-cfg" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950">Save Key</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic In-Page Confirm / Input Modal -->
+  <div id="action-modal" class="hidden-view fixed inset-0 z-[105] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-sm rounded-2xl p-5 fade-in border border-slate-700/60">
+      <h3 id="action-modal-title" class="text-base font-semibold text-white mb-1.5"></h3>
+      <p id="action-modal-desc" class="text-xs text-slate-300 leading-relaxed mb-4"></p>
+      <div id="action-modal-input-wrap" class="hidden-view mb-4">
+        <label id="action-modal-input-label" class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5"></label>
+        <input id="action-modal-input" type="tel" maxlength="13" class="w-full rounded-xl bg-slate-950/85 border border-slate-700 px-3.5 py-2.5 text-sm text-white font-mono-tech focus:outline-none focus:border-cyan-400" placeholder="+91 XXXXXXXXXX" />
+        <p id="action-modal-error" class="hidden-view text-[11px] text-red-400 mt-1.5"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2">
+        <button id="action-modal-cancel" type="button" class="px-3.5 py-2 rounded-xl text-xs font-medium text-slate-300 hover:text-white border border-slate-700/70 hover:bg-slate-800/70">Cancel</button>
+        <button id="action-modal-confirm" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stealth Face Verification Modal (HUD Circular Scanner) -->
+  <div id="face-modal" class="hidden-view fixed inset-0 z-[110] bg-[#03070d]/95 backdrop-blur-lg flex items-center justify-center p-4">
+    <div class="w-full max-w-[340px] rounded-[30px] border border-cyan-500/25 bg-gradient-to-b from-[#071521] via-[#040c14] to-[#06121c] p-6 text-center fade-in shadow-[0_0_55px_rgba(34,211,238,0.16)] relative overflow-hidden">
+      <div class="text-xl font-extrabold tracking-[0.28em] text-cyan-300 drop-shadow-[0_0_14px_rgba(34,211,238,0.55)] mb-2">KAIRO</div>
+      <div class="text-base font-bold text-white leading-tight">Utpal Ray</div>
+      <div class="text-xs text-slate-400 mb-5">Welcome back</div>
+
+      <!-- Circular Cyan HUD Ring -->
+      <div class="relative mx-auto w-56 h-56 flex items-center justify-center mb-5">
+        <!-- Outer rotating radar ticks -->
+        <svg class="absolute inset-0 w-full h-full hud-ring-spin pointer-events-none" viewBox="0 0 240 240" fill="none">
+          <circle cx="120" cy="120" r="108" stroke="rgba(34,211,238,0.28)" stroke-width="1.5" stroke-dasharray="6 8"/>
+          <circle cx="120" cy="120" r="99" stroke="rgba(34,211,238,0.55)" stroke-width="1.5" stroke-dasharray="32 14"/>
+          <path d="M120 4V20M120 220V236M4 120H20M220 120H236" stroke="#22d3ee" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <!-- Inner glowing ring -->
+        <div class="relative w-44 h-44 rounded-full overflow-hidden border-2 border-cyan-400/75 shadow-[0_0_26px_rgba(34,211,238,0.38)] bg-[#06111c] flex items-center justify-center">
+          <video id="face-cam-video" autoplay playsinline muted class="hidden-view w-full h-full object-cover scale-x-[-1]"></video>
+          <!-- Fallback silhouette when camera blocked/off -->
+          <div id="face-cam-fallback" class="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-slate-900 to-[#040c14]">
+            <svg class="w-28 h-28 text-cyan-200/25" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="1.6">
+              <ellipse cx="60" cy="52" rx="22" ry="27"/>
+              <path d="M26 112c5-20 18-30 34-30s29 10 34 30"/>
+            </svg>
+          </div>
+          <!-- 4 Corner Scan Brackets -->
+          <svg class="absolute inset-3 w-[calc(100%-1.5rem)] h-[calc(100%-1.5rem)] pointer-events-none" viewBox="0 0 120 120" fill="none" stroke="#22d3ee" stroke-width="2" stroke-opacity="0.75">
+            <path d="M6 26V10a4 4 0 0 1 4-4h16M94 6h16a4 4 0 0 1 4 4v16M114 94v16a4 4 0 0 1-4 4H94M26 114H10a4 4 0 0 1-4-4V94" stroke-linecap="round"/>
+          </svg>
+          <!-- Connected Facial Landmark Mesh Overlay -->
+          <svg class="face-mesh-svg absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 160 160" fill="none">
+            <g stroke="rgba(34,211,238,0.48)" stroke-width="0.9">
+              <line x1="60" y1="62" x2="72" y2="59"/><line x1="88" y1="59" x2="100" y2="62"/>
+              <line x1="62" y1="68" x2="72" y2="68"/><line x1="88" y1="68" x2="98" y2="68"/>
+              <line x1="72" y1="59" x2="80" y2="78"/><line x1="88" y1="59" x2="80" y2="78"/>
+              <line x1="62" y1="68" x2="54" y2="82"/><line x1="98" y1="68" x2="106" y2="82"/>
+              <line x1="54" y1="82" x2="80" y2="86"/><line x1="106" y1="82" x2="80" y2="86"/>
+              <line x1="54" y1="82" x2="62" y2="102"/><line x1="106" y1="82" x2="98" y2="102"/>
+              <line x1="62" y1="102" x2="80" y2="112"/><line x1="98" y1="102" x2="80" y2="112"/>
+              <line x1="68" y1="95" x2="80" y2="93"/><line x1="80" y1="93" x2="92" y2="95"/>
+              <line x1="68" y1="95" x2="80" y2="99"/><line x1="92" y1="95" x2="80" y2="99"/>
+              <line x1="80" y1="78" x2="80" y2="86"/><line x1="80" y1="86" x2="80" y2="93"/>
+            </g>
+            <g fill="#67e8f9">
+              <circle cx="60" cy="62" r="2"/><circle cx="72" cy="59" r="2"/>
+              <circle cx="88" cy="59" r="2"/><circle cx="100" cy="62" r="2"/>
+              <circle cx="62" cy="68" r="2"/><circle cx="72" cy="68" r="1.8"/>
+              <circle cx="88" cy="68" r="1.8"/><circle cx="98" cy="68" r="2"/>
+              <circle cx="80" cy="78" r="2"/><circle cx="80" cy="86" r="2.1"/>
+              <circle cx="54" cy="82" r="1.9"/><circle cx="106" cy="82" r="1.9"/>
+              <circle cx="68" cy="95" r="1.8"/><circle cx="80" cy="93" r="1.8"/>
+              <circle cx="92" cy="95" r="1.8"/><circle cx="80" cy="99" r="1.8"/>
+              <circle cx="62" cy="102" r="2"/><circle cx="98" cy="102" r="2"/>
+              <circle cx="80" cy="112" r="2.3"/>
+            </g>
+          </svg>
+          <!-- Sweeping Horizontal Laser Line -->
+          <div class="face-scan-line"></div>
+          <div id="face-scan-badge" class="hidden-view absolute inset-0 bg-emerald-950/85 flex flex-col items-center justify-center">
+            <svg class="w-12 h-12 text-emerald-400 mb-1" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="text-xs font-semibold text-emerald-300">Face Matched</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-center gap-2 mb-2.5">
+        <span class="w-2 h-2 rounded-full bg-cyan-400 pulse-dot"></span>
+        <span id="face-scan-status" class="text-sm font-semibold text-white">Scanning Face...</span>
+      </div>
+      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700/70 text-[10px] font-mono-tech text-slate-300 mb-5">
+        <svg class="w-3 h-3 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+        <span>Encrypted • Face Lock Only</span>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button id="verify-face-pass" type="button" class="w-full py-2.5 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-bold tracking-wide transition shadow-[0_0_20px_rgba(34,211,238,0.28)]">
+          Unlock Command Center
+        </button>
+        <button id="close-face-modal" type="button" class="text-[11px] text-slate-400 hover:text-cyan-300 py-1.5 transition">
+          Face Not Working? Recover / Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Screen-OFF Fake Shutdown Overlay -->
+  <div id="fake-shutdown-overlay" class="hidden-view fixed inset-0 z-[130] bg-black flex flex-col items-center justify-center p-6 text-center select-none">
+    <div id="fake-shutdown-anim" class="flex flex-col items-center gap-3">
+      <div class="w-10 h-10 rounded-full border-2 border-slate-700 border-t-slate-300 animate-spin"></div>
+      <p class="text-xs text-slate-400 tracking-wide">Shutting down...</p>
+    </div>
+    <div id="fake-shutdown-black" class="hidden-view fixed inset-0 bg-black flex items-end justify-center pb-8">
+      <button id="exit-fake-shutdown-demo" type="button" class="opacity-30 hover:opacity-90 transition px-4 py-2 rounded-full border border-slate-800 bg-slate-950/90 text-[11px] text-slate-400 font-mono-tech">
+        Preview: Return to Command Center
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 1: COMPACT SINGLE-FIELD GATE ==================== -->
+  <main id="gate-view" class="flex-1 flex flex-col items-center justify-center px-4 py-8">
+    <div class="w-full max-w-[390px]">
+      <!-- Subtle top mode pill -->
+      <div class="flex items-center justify-between mb-5 px-1">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-cyan-400 pulse-dot"></span>
+          <span id="auth-mode-label" class="text-[11px] font-mono-tech text-emerald-300">Live Supabase OTP</span>
+        </div>
+        <button id="open-supabase-modal" type="button" class="text-[11px] font-medium text-cyan-300/90 hover:text-cyan-200 border border-cyan-500/25 bg-cyan-500/10 px-2.5 py-1 rounded-full transition">
+          Supabase Key
+        </button>
+      </div>
+
+      <!-- Main Obsidian Glass Card -->
+      <div class="glass-card rounded-[28px] p-6 sm:p-7 relative overflow-hidden">
+        <!-- Subtle top highlight beam -->
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-2/3 h-px bg-gradient-to-r from-transparent via-cyan-400/60 to-transparent"></div>
+
+        <!-- KAIRO Brand Header -->
+        <div class="flex flex-col items-center text-center mb-6">
+          <div class="kairo-glow mb-3">
+            <svg width="52" height="52" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="KAIRO Logo">
+              <rect x="4" y="4" width="56" height="56" rx="16" fill="#07101f" stroke="url(#kGrad)" stroke-width="2.2"/>
+              <path d="M22 18V46M42 18L26 32L42 46" stroke="url(#kStroke)" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="44" cy="32" r="3" fill="#22d3ee"/>
+              <defs>
+                <linearGradient id="kGrad" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#22d3ee"/>
+                  <stop offset="1" stop-color="#0ea5e9" stop-opacity="0.35"/>
+                </linearGradient>
+                <linearGradient id="kStroke" x1="22" y1="18" x2="42" y2="46" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#e0f2fe"/>
+                  <stop offset="1" stop-color="#22d3ee"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+          <h1 class="text-2xl font-extrabold tracking-[0.22em] text-white leading-none">KAIRO</h1>
+          <p class="text-[11px] font-mono-tech uppercase tracking-[0.18em] text-cyan-300/80 mt-2">
+            Identity Gate • Step <span id="step-num">1</span>/4
+          </p>
+        </div>
+
+        <!-- Step Progress Dots -->
+        <div class="flex items-center justify-center gap-2 mb-6" aria-label="Verification Progress">
+          <span id="dot-1" class="h-1.5 w-7 rounded-full bg-cyan-400 transition-all duration-300"></span>
+          <span id="dot-2" class="h-1.5 w-2 rounded-full bg-slate-700 transition-all duration-300"></span>
+          <span id="dot-3" class="h-1.5 w-2 rounded-full bg-slate-700 transition-all duration-300"></span>
+          <span id="dot-4" class="h-1.5 w-2 rounded-full bg-slate-700 transition-all duration-300"></span>
+        </div>
+
+        <!-- Step 1: Full Name -->
+        <section id="step-panel-1" class="fade-in">
+          <label for="input-name" class="block text-sm font-semibold text-white mb-1">Your Name</label>
+          <p class="text-xs text-slate-400 mb-3.5">Enter your name to generate your temporary guest pass.</p>
+          <input id="input-name" type="text" autocomplete="name" maxlength="40"
+            class="w-full rounded-2xl bg-slate-950/85 border border-slate-700/80 px-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/20 transition"
+            placeholder="Full Name" />
+          <p id="err-step-1" class="hidden-view text-[11px] text-red-400 mt-2"></p>
+          <button id="btn-step-1" type="button"
+            class="mt-5 w-full py-3.5 rounded-2xl bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 text-sm font-bold tracking-wide transition shadow-[0_0_24px_rgba(34,211,238,0.28)]">
+            Continue
+          </button>
+        </section>
+
+        <!-- Step 2: Gmail with Fixed @gmail.com Suffix -->
+        <section id="step-panel-2" class="hidden-view">
+          <label for="input-gmail" class="block text-sm font-semibold text-white mb-1">Gmail Address</label>
+          <p class="text-xs text-slate-400 mb-3.5">Type only the username—<span class="text-cyan-300 font-mono-tech">@gmail.com</span> stays fixed automatically.</p>
+          <div class="flex items-center rounded-2xl bg-slate-950/85 border border-slate-700/80 focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-cyan-400/20 transition overflow-hidden">
+            <input id="input-gmail" type="text" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false"
+              class="flex-1 min-w-0 bg-transparent px-4 py-3.5 text-sm text-white placeholder-slate-500 focus:outline-none"
+              placeholder="yourname" />
+            <span class="pr-4 pl-1.5 text-sm font-mono-tech text-cyan-300/85 select-none whitespace-nowrap">@gmail.com</span>
+          </div>
+          <p id="err-step-2" class="hidden-view text-[11px] text-red-400 mt-2"></p>
+          <div class="flex items-center gap-2.5 mt-5">
+            <button id="back-step-2" type="button" class="px-4 py-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/70 text-xs font-medium text-slate-300 transition">Back</button>
+            <button id="btn-step-2" type="button"
+              class="flex-1 py-3.5 rounded-2xl bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 text-sm font-bold tracking-wide transition shadow-[0_0_24px_rgba(34,211,238,0.28)]">
+              Continue
+            </button>
+          </div>
+        </section>
+
+        <!-- Step 3: 10-Digit Mobile Number -->
+        <section id="step-panel-3" class="hidden-view">
+          <label for="input-mobile" class="block text-sm font-semibold text-white mb-1">Mobile Number</label>
+          <p class="text-xs text-slate-400 mb-3.5">Enter a 10-digit number for QR visitor verification.</p>
+          <div class="flex items-center rounded-2xl bg-slate-950/85 border border-slate-700/80 focus-within:border-cyan-400 focus-within:ring-2 focus-within:ring-cyan-400/20 transition overflow-hidden">
+            <span class="pl-4 pr-2.5 text-sm font-mono-tech text-slate-400 border-r border-slate-800 select-none">+91</span>
+            <input id="input-mobile" type="tel" inputmode="numeric" maxlength="10"
+              class="flex-1 min-w-0 bg-transparent px-3.5 py-3.5 text-sm font-mono-tech tracking-wider text-white placeholder-slate-500 focus:outline-none"
+              placeholder="XXXXXXXXXX" />
+          </div>
+          <p id="err-step-3" class="hidden-view text-[11px] text-red-400 mt-2"></p>
+          <div class="flex items-center gap-2.5 mt-5">
+            <button id="back-step-3" type="button" class="px-4 py-3.5 rounded-2xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/70 text-xs font-medium text-slate-300 transition">Back</button>
+            <button id="btn-step-3" type="button"
+              class="flex-1 py-3.5 rounded-2xl bg-cyan-400 hover:bg-cyan-300 active:scale-[0.99] text-slate-950 text-sm font-bold tracking-wide transition shadow-[0_0_24px_rgba(34,211,238,0.28)]">
+              Send 6-Digit OTP
+            </button>
+          </div>
+        </section>
+
+        <!-- Step 4: Typing-Only 6-Digit OTP (Auto-Verify) -->
+        <section id="step-panel-4" class="hidden-view">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-sm font-semibold text-white">Enter 6-Digit OTP</span>
+            <span id="otp-tries-badge" class="text-[10px] font-mono-tech text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full">3 tries left</span>
+          </div>
+          <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+            Code sent to <span id="otp-target-email" class="text-slate-200 font-medium break-all"></span>. Verifies automatically on the 6th digit.
+          </p>
+
+          <div id="otp-frame" class="otp-frame mb-3">
+            <div class="otp-frame-inner grid grid-cols-6 gap-2 justify-items-center">
+              <input class="otp-box font-mono-tech" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP Digit 1" data-idx="0" />
+              <input class="otp-box font-mono-tech" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP Digit 2" data-idx="1" />
+              <input class="otp-box font-mono-tech" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP Digit 3" data-idx="2" />
+              <input class="otp-box font-mono-tech" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP Digit 4" data-idx="3" />
+              <input class="otp-box font-mono-tech" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP Digit 5" data-idx="4" />
+              <input class="otp-box font-mono-tech" type="tel" inputmode="numeric" maxlength="1" aria-label="OTP Digit 6" data-idx="5" />
+            </div>
+          </div>
+
+          <p id="otp-feedback" class="min-h-[18px] text-[11px] text-center text-slate-400 font-mono-tech mb-3"></p>
+
+          <div class="flex items-center justify-between text-xs pt-1">
+            <button id="back-step-4" type="button" class="text-slate-400 hover:text-white transition">Change Email</button>
+            <button id="btn-resend-otp" type="button" class="text-cyan-300 hover:text-cyan-200 font-medium transition">Resend OTP</button>
+          </div>
+        </section>
+
+        <div class="mt-6 pt-4 border-t border-slate-800/80 flex items-center justify-center gap-1.5 text-[10px] font-mono-tech text-slate-500">
+          <svg class="w-3 h-3 text-cyan-500/70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          <span>Encrypted QR 1 Verification • 1 Device Bound</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Instagram Multi-Account Modal -->
+  <div id="ig-modal" class="hidden-view fixed inset-0 z-[108] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card w-full max-w-xs rounded-2xl p-5 fade-in border border-slate-700/70">
+      <div class="flex items-center justify-between mb-3">
+        <span class="text-sm font-bold text-white">Instagram Accounts</span>
+        <button id="close-ig-modal" type="button" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+      </div>
+      <div class="space-y-2">
+        <button type="button" class="ig-link-btn w-full flex items-center justify-between rounded-xl glass-sub hover:border-cyan-400/40 px-3.5 py-2.5 text-left transition" data-label="Main Account">
+          <div>
+            <div class="text-xs font-semibold text-white">Main Account</div>
+            <div class="text-[10px] font-mono-tech text-slate-400">Personal profile</div>
+          </div>
+          <span class="text-[10px] font-mono-tech text-cyan-300">Open</span>
+        </button>
+        <button type="button" class="ig-link-btn w-full flex items-center justify-between rounded-xl glass-sub hover:border-cyan-400/40 px-3.5 py-2.5 text-left transition" data-label="Creator Account">
+          <div>
+            <div class="text-xs font-semibold text-white">Creator Account</div>
+            <div class="text-[10px] font-mono-tech text-slate-400">Reels &amp; edits</div>
+          </div>
+          <span class="text-[10px] font-mono-tech text-cyan-300">Open</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VIEW 2: LAYER-1 GUEST PORTAL ==================== -->
+  <div id="layer1-view" class="hidden-view flex-1 flex flex-col max-w-2xl w-full mx-auto px-4 py-5 cursor-default">
+    <!-- Top Header -->
+    <header class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between mb-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-slate-950 border border-cyan-400/35 flex items-center justify-center shrink-0">
+          <svg width="20" height="20" viewBox="0 0 64 64" fill="none">
+            <path d="M22 14V50M44 14L26 32L44 50" stroke="#22d3ee" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold tracking-[0.2em] text-white leading-tight">KAIRO</div>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 pulse-dot"></span>
+            <span class="text-[10px] font-mono-tech text-cyan-300 truncate">Guest Verified</span>
+          </div>
+        </div>
+      </div>
+      <button id="btn-signout-guest" type="button" class="text-[11px] font-medium text-slate-400 hover:text-white border border-slate-700/80 px-2.5 py-1.5 rounded-xl shrink-0 transition">
+        Exit
+      </button>
+    </header>
+
+    <!-- Guest Access Pass Card -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5 mb-4 border border-cyan-500/20">
+      <div class="flex items-start justify-between gap-3 mb-3">
+        <div>
+          <span class="text-[10px] font-mono-tech uppercase tracking-wider text-cyan-300">Guest Access Pass</span>
+          <h2 id="guest-pass-name" class="text-lg font-bold text-white mt-0.5">Guest</h2>
+        </div>
+        <span id="guest-pass-id" class="px-2.5 py-1 rounded-lg bg-cyan-500/12 border border-cyan-400/30 font-mono-tech text-xs font-semibold text-cyan-300">Guest ID #001</span>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+        <div class="glass-sub rounded-xl px-3 py-2">
+          <div class="text-[10px] text-slate-400 uppercase">Verified Gmail</div>
+          <div id="guest-pass-email" class="text-slate-100 font-medium truncate mt-0.5"></div>
+        </div>
+        <div class="glass-sub rounded-xl px-3 py-2">
+          <div class="text-[10px] text-slate-400 uppercase">Mobile</div>
+          <div id="guest-pass-mobile" class="text-slate-100 font-mono-tech mt-0.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Minimal Digital Calling Card -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5 mb-4">
+      <div class="flex items-center gap-3.5 mb-4">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500/30 to-sky-700/30 border border-cyan-400/40 flex items-center justify-center text-base font-extrabold text-cyan-200 shrink-0">
+          UR
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-base font-bold text-white">Utpal Ray</h3>
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300">
+              <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>Online
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">Creator • Digital Space</p>
+        </div>
+      </div>
+
+      <!-- Clean Minimal Info Cards -->
+      <div class="space-y-2.5 mb-4">
+        <div class="glass-sub rounded-xl p-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-white">Quick Access</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Verified guest pass connected via QR.</p>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-400/25 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M20 20h.01"/>
+            </svg>
+          </div>
+        </div>
+        <div class="glass-sub rounded-xl p-3 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-bold text-white">Direct Contact</div>
+            <p class="text-[11px] text-slate-400 mt-0.5">Leave a note or connect directly below.</p>
+          </div>
+          <div class="w-9 h-9 rounded-lg bg-cyan-500/10 border border-cyan-400/25 flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Social Buttons: YouTube + Instagram (GitHub removed) -->
+      <div class="grid grid-cols-2 gap-2.5 pt-1 border-t border-slate-800/80 pt-3">
+        <button id="btn-social-yt" type="button" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl glass-sub hover:border-cyan-400/40 text-xs font-medium text-slate-100 transition">
+          <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M21.6 7.2a2.8 2.8 0 0 0-2-2C17.8 4.7 12 4.7 12 4.7s-5.8 0-7.6.5a2.8 2.8 0 0 0-2 2C2 9 2 12 2 12s0 3 .4 4.8a2.8 2.8 0 0 0 2 2c1.8.5 7.6.5 7.6.5s5.8 0 7.6-.5a2.8 2.8 0 0 0 2-2C22 15 22 12 22 12s0-3-.4-4.8zM10 15.2V8.8L15.6 12 10 15.2z"/>
+          </svg>
+          YouTube
+        </button>
+        <button id="btn-social-ig" type="button" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl glass-sub hover:border-cyan-400/40 text-xs font-medium text-slate-100 transition">
+          <svg class="w-4 h-4 text-cyan-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
+          </svg>
+          Instagram
+        </button>
+      </div>
+    </section>
+
+    <!-- Send Message & Request Full Access -->
+    <section class="glass-card rounded-2xl p-4 sm:p-5 mb-4">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-2.5">Send Message to Utpal</h3>
+      <textarea id="guest-msg-input" rows="2" maxlength="240"
+        class="w-full rounded-xl bg-slate-950/85 border border-slate-700/80 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 resize-none mb-2.5"
+        placeholder="Write a quick note for Utpal..."></textarea>
+      <div class="flex items-center gap-2">
+        <button id="btn-send-msg" type="button" class="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition">
+          Send Message
+        </button>
+        <button id="btn-req-access" type="button" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-cyan-500/35 text-cyan-300 text-xs font-semibold transition">
+          Request Full Access
+        </button>
+      </div>
+      <div id="guest-msg-history" class="mt-3 space-y-1.5"></div>
+    </section>
+
+    <!-- Clean Neutral Footer (No Stealth Hint) -->
+    <footer class="glass-sub rounded-xl px-3.5 py-2.5 flex items-center justify-center text-[11px] font-mono-tech text-slate-400 mb-4">
+      <span>&gt; Kairo • Personal Portal</span>
+    </footer>
+  </div>
+
+  <!-- ==================== VIEW 3: LAYER-2 ANTI-THEFT COMMAND CENTER ==================== -->
+  <div id="layer2-view" class="hidden-view flex-1 flex flex-col max-w-3xl w-full mx-auto px-4 py-5">
+    <!-- Owner Header -->
+    <header class="glass-card rounded-2xl px-4 py-3 flex items-center justify-between gap-3 mb-4 border border-emerald-500/30">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-950/70 border border-emerald-400/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-xs font-extrabold tracking-[0.14em] text-emerald-300 truncate">OWNER VERIFIED • COMMAND CENTER</div>
+          <div class="text-[10px] font-mono-tech text-slate-400">Realme P4R • Anti-Theft Stealth Layer</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-back-guest" type="button" class="text-[11px] text-slate-300 hover:text-white border border-slate-700 px-2.5 py-1.5 rounded-xl transition">Guest View</button>
+        <button id="btn-lock-owner" type="button" class="text-[11px] text-red-300 hover:text-red-200 border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 rounded-xl transition">Lock</button>
+      </div>
+    </header>
+
+    <!-- LOST MODE Banner Card -->
+    <section id="lost-mode-card" class="glass-card rounded-2xl p-4 mb-4 border border-slate-700/70 transition-all">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-white">LOST MODE</h2>
+            <span id="lost-mode-badge" class="text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">OFF</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-1">Runs Normally • Fake Shutdown on Power-Off • Fake Quick Settings</p>
+        </div>
+        <button id="toggle-lost-mode" type="button" class="switch-track" aria-label="Toggle Lost Mode">
+          <span class="switch-thumb"></span>
+        </button>
+      </div>
+      <div class="mt-3 pt-3 border-t border-slate-800/80 flex items-center justify-between flex-wrap gap-2 text-xs">
+        <div class="text-slate-300">
+          Emergency Call Number:
+          <span id="emergency-num-display" class="font-mono-tech text-cyan-300 font-semibold ml-1">Not set</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-set-emergency" type="button" class="text-[11px] px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-cyan-300 hover:border-cyan-400/50 transition">Set Number</button>
+          <button id="btn-sim-poweroff" type="button" class="hidden-view text-[11px] px-2.5 py-1 rounded-lg bg-red-500/15 border border-red-500/40 text-red-300 hover:bg-red-500/25 transition">Test Fake Shutdown</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Health & Pulse GPS Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+      <section class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Device Health</h3>
+          <span class="text-[10px] font-mono-tech text-emerald-300">Online</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="glass-sub rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">Battery</div>
+            <div class="text-base font-bold font-mono-tech text-emerald-300 mt-0.5">68%</div>
+          </div>
+          <div class="glass-sub rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">SIM Status</div>
+            <div class="text-sm font-semibold text-white mt-1">Active</div>
+          </div>
+          <div class="glass-sub rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">Bluetooth</div>
+            <div id="health-bt" class="text-sm font-semibold text-cyan-300 mt-1">ON</div>
+          </div>
+          <div class="glass-sub rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400">Fake Shutdown</div>
+            <div id="health-fakeshut" class="text-sm font-semibold text-slate-300 mt-1">Standby</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="glass-card rounded-2xl p-4 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Pulse GPS</h3>
+            <span class="text-[10px] font-mono-tech text-slate-400">10–15 min cycle</span>
+          </div>
+          <p class="text-xs text-slate-300 leading-relaxed mb-1">
+            Last Location: <span class="text-white font-medium">Siliguri, West Bengal</span>
+          </p>
+          <p id="gps-updated-text" class="text-[11px] font-mono-tech text-cyan-300 mb-3">Updated 2m ago</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-ping-gps" type="button" class="flex-1 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-300 text-xs font-semibold transition">
+            Ping Now
+          </button>
+          <a href="https://www.google.com/maps/search/Siliguri+West+Bengal" target="_blank" rel="noopener noreferrer"
+            class="flex-1 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-center text-slate-200 text-xs font-medium transition">
+            Open Maps
+          </a>
+        </div>
+      </section>
+    </div>
+
+    <!-- Remote Hardware Toggles -->
+    <section class="glass-card rounded-2xl p-4 mb-4">
+      <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3">Remote Hardware Controls</h3>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="glass-sub rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold text-white">GPS</div>
+            <div id="state-gps" class="text-[10px] font-mono-tech text-emerald-300">ON</div>
+          </div>
+          <button id="toggle-gps" type="button" class="switch-track active" aria-label="Toggle GPS"><span class="switch-thumb"></span></button>
+        </div>
+        <div class="glass-sub rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold text-white">Bluetooth</div>
+            <div id="state-bt" class="text-[10px] font-mono-tech text-emerald-300">ON</div>
+          </div>
+          <button id="toggle-bt" type="button" class="switch-track active" aria-label="Toggle Bluetooth"><span class="switch-thumb"></span></button>
+        </div>
+        <div class="glass-sub rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-semibold text-white">Internet</div>
+            <div id="state-net" class="text-[10px] font-mono-tech text-emerald-300">ON</div>
+          </div>
+          <button id="toggle-net" type="button" class="switch-track active" aria-label="Toggle Internet"><span class="switch-thumb"></span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 Remote Security Commands -->
+    <section class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
+      <button id="cmd-photo" type="button" class="glass-card rounded-2xl p-3.5 text-center hover:border-cyan-400/40 transition">
+        <div class="text-xs font-bold text-white">Capture Photo</div>
+        <div class="text-[10px] text-slate-400 mt-0.5">Silent Front/Rear</div>
+      </button>
+      <button id="cmd-siren" type="button" class="glass-card rounded-2xl p-3.5 text-center hover:border-amber-400/40 transition">
+        <div id="cmd-siren-label" class="text-xs font-bold text-amber-300">Play Siren</div>
+        <div class="text-[10px] text-slate-400 mt-0.5">Max Vol • DND Off</div>
+      </button>
+      <button id="cmd-lock" type="button" class="glass-card rounded-2xl p-3.5 text-center hover:border-cyan-400/40 transition">
+        <div class="text-xs font-bold text-white">Lock Device</div>
+        <div class="text-[10px] text-slate-400 mt-0.5">Instant Face Lock</div>
+      </button>
+      <button id="cmd-wipe" type="button" class="glass-card rounded-2xl p-3.5 text-center border border-red-500/35 hover:bg-red-950/40 transition">
+        <div class="text-xs font-bold text-red-400">Wipe Vault</div>
+        <div class="text-[10px] text-red-300/70 mt-0.5">Double Confirm</div>
+      </button>
+    </section>
+
+    <!-- Smart Document Scanner (Yellow Auto-Highlight + Fresh PNG Export) -->
+    <section class="glass-card rounded-2xl p-4 mb-4 border border-yellow-400/20">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <div>
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-yellow-300">Smart Document Scanner</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Yellow auto-detect border • Background crop • Fresh PNG enhancer</p>
+        </div>
+        <label for="doc-file-input" class="cursor-pointer px-3 py-1.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 text-xs font-bold transition shrink-0">
+          Scan / Upload
+        </label>
+        <input id="doc-file-input" type="file" accept="image/*" capture="environment" class="hidden" />
+      </div>
+
+      <div id="doc-workspace" class="hidden-view mt-3 space-y-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <div class="text-[10px] font-mono-tech text-yellow-300 mb-1">1. Detected Area (Yellow Highlight)</div>
+            <div class="rounded-xl overflow-hidden border border-yellow-400/40 bg-slate-950 flex items-center justify-center min-h-[140px]">
+              <canvas id="doc-detect-canvas" class="max-w-full h-auto block"></canvas>
+            </div>
+          </div>
+          <div>
+            <div class="text-[10px] font-mono-tech text-emerald-300 mb-1">2. Fresh Clean PNG Output</div>
+            <div class="rounded-xl overflow-hidden border border-emerald-400/35 bg-white flex items-center justify-center min-h-[140px]">
+              <canvas id="doc-output-canvas" class="max-w-full h-auto block"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <span id="doc-analyze-status" class="text-[11px] font-mono-tech text-slate-400">Ready to analyze.</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-doc-color" type="button" class="px-3 py-1.5 rounded-xl text-[11px] font-medium border border-slate-700 bg-slate-900 text-slate-200 hover:border-yellow-400/50 transition">Clean Color</button>
+            <button id="btn-doc-bw" type="button" class="px-3 py-1.5 rounded-xl text-[11px] font-semibold border border-yellow-400/50 bg-yellow-400/15 text-yellow-200 transition">Crisp Doc PNG</button>
+            <a id="btn-doc-download" download="kairo_scan.png" href="#" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-[11px] font-bold transition">Download PNG</a>
+          </div>
+        </div>
+      </div>
+
+      <div id="doc-saved-list" class="mt-2.5 space-y-1.5"></div>
+    </section>
+
+    <!-- Quick Notes Synced -->
+    <section class="glass-card rounded-2xl p-4 mb-4">
+      <div class="flex items-center justify-between mb-2.5">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Quick Notes • Synced</h3>
+        <span id="notes-sync-status" class="text-[10px] font-mono-tech text-emerald-300">Saved on Phone</span>
+      </div>
+      <div class="flex gap-2 mb-3">
+        <input id="quick-note-input" type="text" maxlength="140"
+          class="flex-1 min-w-0 rounded-xl bg-slate-950/85 border border-slate-700/80 px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400"
+          placeholder="Add a synced note or pin..." />
+        <button id="btn-add-note" type="button" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition shrink-0">Save</button>
+      </div>
+      <div id="quick-notes-list" class="space-y-2 max-h-40 overflow-y-auto"></div>
+    </section>
+
+    <!-- Security Logs Tabs (QR Visitor Log / Intruder Selfies) -->
+    <section class="glass-card rounded-2xl p-4 mb-6">
+      <div class="flex items-center gap-2 mb-3">
+        <button id="tab-visitors" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 transition">
+          QR Visitor Log (<span id="visitor-count">0</span>)
+        </button>
+        <button id="tab-intruders" type="button" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-700/70 text-slate-400 transition">
+          Intruder Alerts (<span id="intruder-count">0</span>)
+        </button>
+      </div>
+      <div id="visitor-log-panel" class="space-y-2 max-h-56 overflow-y-auto"></div>
+      <div id="intruder-log-panel" class="hidden-view space-y-2 max-h-56 overflow-y-auto"></div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      // ================== CONFIG & STATE ==================
+      const DEFAULT_SB_URL = 'https://inykfmhkzaanlpeufxpu.supabase.co';
+      const DEFAULT_SB_KEY = 'sb_publishable_a2_CghCzcr8RbAvn1_AWng_5d9yR1LN';
+      const STORAGE_KEY = 'kairo_portal_state_v1';
+
+      let state = {
+        sbUrl: DEFAULT_SB_URL,
+        sbKey: DEFAULT_SB_KEY,
+        step: 1,
+        name: '',
+        gmailPrefix: '',
+        email: '',
+        mobile: '',
+        demoOtp: '',
+        triesLeft: 3,
+        lostMode: false,
+        emergencyNumber: '',
+        hwGps: true,
+        hwBt: true,
+        hwNet: true,
+        sirenOn: false,
+        visitorLogs: [],
+        intruderLogs: [],
+        guestMessages: [],
+        quickNotes: [
+          { id: 'n1', text: 'Set Email OTP Length = 6 in Supabase Dashboard', pinned: true, ts: 'Synced' }
+        ],
+        currentGuest: null
+      };
+
+      let modalConfirmCallback = null;
+      let audioCtx = null;
+      let sirenOsc = null;
+      let sirenTimer = null;
+      let tapTimes = [];
+
+      // Load persisted state safely
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.sbUrl = parsed.sbUrl || DEFAULT_SB_URL;
+          state.sbKey = parsed.sbKey || DEFAULT_SB_KEY;
+          state.lostMode = !!parsed.lostMode;
+          state.emergencyNumber = parsed.emergencyNumber || '';
+          state.visitorLogs = Array.isArray(parsed.visitorLogs) ? parsed.visitorLogs : [];
+          state.intruderLogs = Array.isArray(parsed.intruderLogs) ? parsed.intruderLogs : [];
+          state.guestMessages = Array.isArray(parsed.guestMessages) ? parsed.guestMessages : [];
+          if (Array.isArray(parsed.quickNotes) && parsed.quickNotes.length) {
+            state.quickNotes = parsed.quickNotes;
+          }
+        }
+      } catch (e) {}
+
+      function persistState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            sbUrl: state.sbUrl,
+            sbKey: state.sbKey,
+            lostMode: state.lostMode,
+            emergencyNumber: state.emergencyNumber,
+            visitorLogs: state.visitorLogs.slice(0, 30),
+            intruderLogs: state.intruderLogs.slice(0, 30),
+            guestMessages: state.guestMessages.slice(0, 20),
+            quickNotes: state.quickNotes.slice(0, 30)
+          }));
+        } catch (e) {}
+      }
+
+      // ================== HELPERS ==================
+      const $ = (id) => document.getElementById(id);
+
+      function showToast(msg, type = 'info', duration = 3600) {
+        const box = $('toast-container');
+        const el = document.createElement('div');
+        const colors = {
+          info: 'border-cyan-400/40 bg-slate-950/95 text-cyan-100',
+          success: 'border-emerald-400/50 bg-emerald-950/95 text-emerald-100',
+          error: 'border-red-400/50 bg-red-950/95 text-red-100',
+          warn: 'border-amber-400/50 bg-amber-950/95 text-amber-100'
+        };
+        el.className = `pointer-events-auto rounded-xl border px-3.5 py-2.5 text-xs font-medium shadow-2xl backdrop-blur-md fade-in ${colors[type] || colors.info}`;
+        el.textContent = msg;
+        box.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, duration);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      function updateAuthModeLabel() {
+        const lbl = $('auth-mode-label');
+        if (state.sbKey && state.sbUrl) {
+          lbl.textContent = 'Live Supabase OTP';
+          lbl.className = 'text-[11px] font-mono-tech text-emerald-300';
+        } else {
+          lbl.textContent = 'Preview OTP Mode';
+          lbl.className = 'text-[11px] font-mono-tech text-slate-400';
+        }
+      }
+
+      function detectDeviceMeta() {
+        const ua = navigator.userAgent || '';
+        let browser = 'Browser';
+        if (/Edg/i.test(ua)) browser = 'Edge';
+        else if (/Chrome/i.test(ua)) browser = 'Chrome';
+        else if (/Safari/i.test(ua)) browser = 'Safari';
+        else if (/Firefox/i.test(ua)) browser = 'Firefox';
+
+        let os = 'Device';
+        if (/Android/i.test(ua)) os = 'Android';
+        else if (/iPhone|iPad/i.test(ua)) os = 'iOS';
+        else if (/Windows/i.test(ua)) os = 'Windows';
+        else if (/Mac OS/i.test(ua)) os = 'macOS';
+        else if (/Linux/i.test(ua)) os = 'Linux';
+
+        return {
+          device: `${os} • ${browser}`,
+          screen: `${window.screen.width}×${window.screen.height}`,
+          tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local',
+          ts: new Date().toLocaleString()
+        };
+      }
+
+      function openActionModal({ title, desc, confirmText = 'Confirm', confirmClass = 'bg-cyan-500 hover:bg-cyan-400 text-slate-950', needsInput = false, inputLabel = '', inputPlaceholder = '', initialValue = '', onConfirm }) {
+        $('action-modal-title').textContent = title;
+        $('action-modal-desc').textContent = desc;
+        const cBtn = $('action-modal-confirm');
+        cBtn.textContent = confirmText;
+        cBtn.className = `px-4 py-2 rounded-xl text-xs font-semibold transition ${confirmClass}`;
+
+        const wrap = $('action-modal-input-wrap');
+        const inp = $('action-modal-input');
+        const err = $('action-modal-error');
+        err.classList.add('hidden-view');
+
+        if (needsInput) {
+          wrap.classList.remove('hidden-view');
+          $('action-modal-input-label').textContent = inputLabel;
+          inp.placeholder = inputPlaceholder;
+          inp.value = initialValue;
+          setTimeout(() => inp.focus(), 60);
+        } else {
+          wrap.classList.add('hidden-view');
+        }
+
+        modalConfirmCallback = onConfirm;
+        $('action-modal').classList.remove('hidden-view');
+      }
+
+      function closeActionModal() {
+        $('action-modal').classList.add('hidden-view');
+        modalConfirmCallback = null;
+      }
+
+      $('action-modal-cancel').addEventListener('click', closeActionModal);
+      $('action-modal-confirm').addEventListener('click', () => {
+        if (!modalConfirmCallback) return closeActionModal();
+        const res = modalConfirmCallback($('action-modal-input').value.trim());
+        if (res !== false) closeActionModal();
+      });
+
+      // ================== SUPABASE CONFIG MODAL ==================
+      $('open-supabase-modal').addEventListener('click', () => {
+        $('cfg-sb-url').value = state.sbUrl;
+        $('cfg-sb-key').value = state.sbKey;
+        $('cfg-status-line').textContent = state.sbKey ? 'Active: live Supabase key configured.' : 'Currently running in Preview Mode.';
+        $('supabase-modal').classList.remove('hidden-view');
+      });
+      $('close-supabase-modal').addEventListener('click', () => $('supabase-modal').classList.add('hidden-view'));
+      $('save-sb-cfg').addEventListener('click', () => {
+        const url = $('cfg-sb-url').value.trim().replace(/\/$/, '') || DEFAULT_SB_URL;
+        let key = $('cfg-sb-key').value.trim();
+        if (key.startsWith('Sb_publishable_')) {
+          key = 'sb_publishable_' + key.slice('Sb_publishable_'.length);
+        }
+        if (key.startsWith('sb_secret_') || key.includes('service_role')) {
+          $('cfg-status-line').textContent = 'Never use secret/service_role keys in browser code.';
+          return;
+        }
+        state.sbUrl = url;
+        state.sbKey = key;
+        persistState();
+        updateAuthModeLabel();
+        $('supabase-modal').classList.add('hidden-view');
+        showToast(key ? 'Live Supabase key saved' : 'Switched to Preview OTP Mode', key ? 'success' : 'info');
+      });
+      $('clear-sb-cfg').addEventListener('click', () => {
+        state.sbKey = '';
+        persistState();
+        updateAuthModeLabel();
+        $('supabase-modal').classList.add('hidden-view');
+        showToast('Preview OTP Mode enabled', 'info');
+      });
+
+      // ================== STEP NAVIGATION ==================
+      function goToStep(num) {
+        state.step = num;
+        $('step-num').textContent = String(num);
+        for (let i = 1; i <= 4; i++) {
+          const panel = $(`step-panel-${i}`);
+          const dot = $(`dot-${i}`);
+          if (i === num) {
+            panel.classList.remove('hidden-view');
+            panel.classList.remove('fade-in');
+            void panel.offsetWidth;
+            panel.classList.add('fade-in');
+            dot.className = 'h-1.5 w-7 rounded-full bg-cyan-400 transition-all duration-300';
+          } else if (i < num) {
+            panel.classList.add('hidden-view');
+            dot.className = 'h-1.5 w-2 rounded-full bg-emerald-400/80 transition-all duration-300';
+          } else {
+            panel.classList.add('hidden-view');
+            dot.className = 'h-1.5 w-2 rounded-full bg-slate-700 transition-all duration-300';
+          }
+        }
+      }
+
+      // Fixed @gmail.com duplicate stripper
+      function cleanGmailPrefix(val) {
+        return val
+          .trim()
+          .toLowerCase()
+          .replace(/\s+/g, '')
+          .replace(/@gmail\.com$/i, '')
+          .replace(/@.*$/, '');
+      }
+
+      $('input-gmail').addEventListener('input', (e) => {
+        if (/@/i.test(e.target.value)) {
+          e.target.value = cleanGmailPrefix(e.target.value);
+        }
+      });
+
+      $('input-mobile').addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 10);
+      });
+
+      // Step 1
+      $('btn-step-1').addEventListener('click', () => {
+        const val = $('input-name').value.trim();
+        const err = $('err-step-1');
+        if (val.length < 2) {
+          err.textContent = 'Please enter at least 2 characters.';
+          err.classList.remove('hidden-view');
+          return;
+        }
+        err.classList.add('hidden-view');
+        state.name = val;
+        goToStep(2);
+        setTimeout(() => $('input-gmail').focus(), 100);
+      });
+      $('input-name').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') $('btn-step-1').click();
+      });
+
+      // Step 2
+      $('back-step-2').addEventListener('click', () => goToStep(1));
+      $('btn-step-2').addEventListener('click', () => {
+        const prefix = cleanGmailPrefix($('input-gmail').value);
+        $('input-gmail').value = prefix;
+        const err = $('err-step-2');
+        if (!/^[a-z0-9._+-]{3,}$/.test(prefix)) {
+          err.textContent = 'Enter a valid Gmail username (no spaces).';
+          err.classList.remove('hidden-view');
+          return;
+        }
+        err.classList.add('hidden-view');
+        state.gmailPrefix = prefix;
+        state.email = `${prefix}@gmail.com`;
+        goToStep(3);
+        setTimeout(() => $('input-mobile').focus(), 100);
+      });
+      $('input-gmail').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') $('btn-step-2').click();
+      });
+
+      // Step 3 -> Send OTP
+      $('back-step-3').addEventListener('click', () => goToStep(2));
+      $('btn-step-3').addEventListener('click', async () => {
+        const mobile = $('input-mobile').value.replace(/\D/g, '');
+        const err = $('err-step-3');
+        if (mobile.length !== 10) {
+          err.textContent = 'Please enter a valid 10-digit mobile number.';
+          err.classList.remove('hidden-view');
+          return;
+        }
+        err.classList.add('hidden-view');
+        state.mobile = `+91 ${mobile}`;
+        await sendOtp();
+      });
+      $('input-mobile').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') $('btn-step-3').click();
+      });
+
+      async function sendOtp() {
+        const btn = $('btn-step-3');
+        btn.disabled = true;
+        btn.textContent = 'Sending...';
+        state.triesLeft = 3;
+        $('otp-tries-badge').textContent = '3 tries left';
+        $('otp-target-email').textContent = state.email;
+        $('otp-feedback').textContent = '';
+        clearOtpBoxes();
+
+        try {
+          if (state.sbKey && state.sbUrl) {
+            const resp = await fetch(`${state.sbUrl}/auth/v1/otp`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: state.sbKey,
+                Authorization: `Bearer ${state.sbKey}`
+              },
+              body: JSON.stringify({ email: state.email, create_user: true })
+            });
+            if (!resp.ok) {
+              const d = await resp.json().catch(() => ({}));
+              throw new Error(d.msg || d.error_description || 'Could not send live OTP');
+            }
+            state.demoOtp = '';
+            goToStep(4);
+            showToast(`6-digit OTP sent to ${state.email}`, 'success', 4200);
+          } else {
+            // Preview mode simulated 6-digit OTP
+            state.demoOtp = String(Math.floor(100000 + Math.random() * 900000));
+            goToStep(4);
+            showToast(`Preview OTP: ${state.demoOtp}`, 'info', 7000);
+            $('otp-feedback').textContent = `Preview code: ${state.demoOtp}`;
+          }
+          setTimeout(() => otpBoxes[0].focus(), 140);
+        } catch (err) {
+          showToast(err.message || 'OTP request failed', 'error', 4500);
+          $('err-step-3').textContent = err.message || 'Failed to send OTP. Check Supabase Key.';
+          $('err-step-3').classList.remove('hidden-view');
+        } finally {
+          btn.disabled = false;
+          btn.textContent = 'Send 6-Digit OTP';
+        }
+      }
+
+      // ================== STEP 4: 6-DIGIT OTP AUTO-VERIFY ==================
+      const otpBoxes = Array.from(document.querySelectorAll('.otp-box'));
+
+      function clearOtpBoxes(keepErrorClass = false) {
+        otpBoxes.forEach((b) => {
+          b.value = '';
+          if (!keepErrorClass) b.classList.remove('otp-error', 'otp-success');
+        });
+      }
+
+      otpBoxes.forEach((box, idx) => {
+        box.addEventListener('input', (e) => {
+          const digit = e.target.value.replace(/\D/g, '').slice(-1);
+          e.target.value = digit;
+          if (digit && idx < 5) otpBoxes[idx + 1].focus();
+          const code = otpBoxes.map((b) => b.value).join('');
+          if (code.length === 6) verifyOtp(code);
+        });
+
+        box.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !box.value && idx > 0) {
+            otpBoxes[idx - 1].focus();
+          }
+        });
+
+        box.addEventListener('paste', (e) => {
+          e.preventDefault();
+          const pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+          if (!pasted) return;
+          pasted.split('').forEach((ch, i) => {
+            if (otpBoxes[i]) otpBoxes[i].value = ch;
+          });
+          if (pasted.length === 6) {
+            otpBoxes[5].focus();
+            verifyOtp(pasted);
+          } else if (otpBoxes[pasted.length]) {
+            otpBoxes[pasted.length].focus();
+          }
+        });
+      });
+
+      $('back-step-4').addEventListener('click', () => goToStep(2));
+      $('btn-resend-otp').addEventListener('click', sendOtp);
+
+      let verifying = false;
+      async function verifyOtp(code) {
+        if (verifying) return;
+        verifying = true;
+        $('otp-feedback').textContent = 'Verifying...';
+        $('otp-feedback').className = 'min-h-[18px] text-[11px] text-center text-cyan-300 font-mono-tech mb-3';
+
+        let ok = false;
+        try {
+          if (state.sbKey && state.sbUrl) {
+            const resp = await fetch(`${state.sbUrl}/auth/v1/verify`, {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: state.sbKey,
+                Authorization: `Bearer ${state.sbKey}`
+              },
+              body: JSON.stringify({ email: state.email, token: code, type: 'email' })
+            });
+            ok = resp.ok;
+          } else {
+            await new Promise((r) => setTimeout(r, 280));
+            ok = code === state.demoOtp;
+          }
+        } catch (e) {
+          ok = false;
+        }
+
+        if (ok) {
+          otpBoxes.forEach((b) => {
+            b.classList.remove('otp-error');
+            b.classList.add('otp-success');
+          });
+          $('otp-feedback').textContent = 'Identity verified. Entering Guest Portal...';
+          $('otp-feedback').className = 'min-h-[18px] text-[11px] text-center text-emerald-300 font-mono-tech mb-3';
+
+          // Log visitor
+          const meta = detectDeviceMeta();
+          const guestId = `#${String(state.visitorLogs.length + 1).padStart(3, '0')}`;
+          const entry = {
+            id: guestId,
+            name: state.name,
+            email: state.email,
+            mobile: state.mobile,
+            ...meta
+          };
+          state.currentGuest = entry;
+          state.visitorLogs.unshift(entry);
+          persistState();
+
+          setTimeout(() => {
+            verifying = false;
+            openLayer1();
+          }, 620);
+        } else {
+          state.triesLeft = Math.max(0, state.triesLeft - 1);
+          $('otp-tries-badge').textContent = `${state.triesLeft} ${state.triesLeft === 1 ? 'try' : 'tries'} left`;
+          otpBoxes.forEach((b) => b.classList.add('otp-error'));
+          const frame = $('otp-frame');
+          frame.classList.remove('shake');
+          void frame.offsetWidth;
+          frame.classList.add('shake');
+          $('otp-feedback').textContent = 'Wrong code. Try again.';
+          $('otp-feedback').className = 'min-h-[18px] text-[11px] text-center text-red-400 font-mono-tech mb-3';
+
+          if (state.triesLeft === 0) {
+            state.intruderLogs.unshift({
+              reason: '3 Failed OTP Attempts',
+              target: state.email || 'Unknown',
+              ...detectDeviceMeta()
+            });
+            persistState();
+            showToast('3 failed OTP tries logged in Security Logs', 'error', 4000);
+            state.triesLeft = 3;
+            $('otp-tries-badge').textContent = '3 tries left';
+          }
+
+          setTimeout(() => {
+            clearOtpBoxes(false);
+            otpBoxes[0].focus();
+            verifying = false;
+          }, 520);
+        }
+      }
+
+      // ================== LAYER-1 GUEST PORTAL ==================
+      function openLayer1() {
+        $('gate-view').classList.add('hidden-view');
+        $('layer2-view').classList.add('hidden-view');
+        $('layer1-view').classList.remove('hidden-view');
+
+        const g = state.currentGuest || { id: '#001', name: state.name || 'Guest', email: state.email || 'guest@gmail.com', mobile: state.mobile || '+91 —' };
+        $('guest-pass-name').textContent = g.name;
+        $('guest-pass-id').textContent = `Guest ID ${g.id}`;
+        $('guest-pass-email').textContent = g.email;
+        $('guest-pass-mobile').textContent = g.mobile;
+        renderGuestMessages();
+      }
+
+      $('btn-signout-guest').addEventListener('click', () => {
+        $('layer1-view').classList.add('hidden-view');
+        $('gate-view').classList.remove('hidden-view');
+        goToStep(1);
+      });
+
+      // Social buttons (YouTube + Instagram multi-account modal)
+      $('btn-social-yt').addEventListener('click', () => showToast('Add your YouTube channel URL inside btn-social-yt', 'info'));
+      $('btn-social-ig').addEventListener('click', () => $('ig-modal').classList.remove('hidden-view'));
+      $('close-ig-modal').addEventListener('click', () => $('ig-modal').classList.add('hidden-view'));
+      document.querySelectorAll('.ig-link-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          $('ig-modal').classList.add('hidden-view');
+          showToast(`Selected ${b.dataset.label} — add your real Instagram URL`, 'info');
+        });
+      });
+
+      // Guest message & request access
+      function renderGuestMessages() {
+        const list = $('guest-msg-history');
+        if (!state.guestMessages.length) {
+          list.innerHTML = '';
+          return;
+        }
+        list.innerHTML = state.guestMessages.slice(0, 3).map((m) => `
+          <div class="glass-sub rounded-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2">
+            <span class="text-slate-200 truncate">${escapeHtml(m.text)}</span>
+            <span class="text-[10px] font-mono-tech text-cyan-300 shrink-0">${escapeHtml(m.ts)}</span>
+          </div>
+        `).join('');
+      }
+
+      $('btn-send-msg').addEventListener('click', () => {
+        const text = $('guest-msg-input').value.trim();
+        if (!text) return showToast('Write a message first', 'warn');
+        state.guestMessages.unshift({
+          text,
+          ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        $('guest-msg-input').value = '';
+        persistState();
+        renderGuestMessages();
+        showToast('Message delivered to Utpal', 'success');
+      });
+
+      $('btn-req-access').addEventListener('click', () => {
+        const btn = $('btn-req-access');
+        btn.textContent = 'Request Sent';
+        btn.disabled = true;
+        btn.className = 'px-4 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-semibold cursor-default';
+        showToast('Full access request sent to Kairo app', 'success');
+      });
+
+      // Hidden Stealth Trigger: 6 rapid taps on empty space
+      function openStealthFaceLock() {
+        $('face-scan-badge').classList.add('hidden-view');
+        $('face-modal').classList.remove('hidden-view');
+        startFaceCamera();
+      }
+      $('layer1-view').addEventListener('click', (e) => {
+        if (e.target.closest('button, input, textarea, a')) return;
+        const now = Date.now();
+        tapTimes = tapTimes.filter((t) => now - t < 1800);
+        tapTimes.push(now);
+        if (tapTimes.length >= 6) {
+          tapTimes = [];
+          openStealthFaceLock();
+        }
+      });
+
+
+      let faceStream = null;
+      async function startFaceCamera() {
+        const video = $('face-cam-video');
+        const fallback = $('face-cam-fallback');
+        const status = $('face-scan-status');
+        status.textContent = 'Scanning Face...';
+        try {
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            faceStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+            video.srcObject = faceStream;
+            video.classList.remove('hidden-view');
+            fallback.classList.add('hidden-view');
+          }
+        } catch (e) {
+          video.classList.add('hidden-view');
+          fallback.classList.remove('hidden-view');
+          status.textContent = 'HUD Preview Mode';
+        }
+      }
+      function stopFaceCamera() {
+        if (faceStream) {
+          faceStream.getTracks().forEach((t) => t.stop());
+          faceStream = null;
+        }
+        const video = $('face-cam-video');
+        video.srcObject = null;
+        video.classList.add('hidden-view');
+        $('face-cam-fallback').classList.remove('hidden-view');
+      }
+
+      // Face Modal Controls
+      $('close-face-modal').addEventListener('click', () => {
+        stopFaceCamera();
+        $('face-modal').classList.add('hidden-view');
+      });
+      $('verify-face-pass').addEventListener('click', () => {
+        $('face-scan-badge').classList.remove('hidden-view');
+        $('face-scan-status').textContent = 'Verified';
+        setTimeout(() => {
+          stopFaceCamera();
+          $('face-modal').classList.add('hidden-view');
+          openLayer2();
+        }, 550);
+      });
+
+
+      // ================== LAYER-2 COMMAND CENTER ==================
+      function openLayer2() {
+        $('gate-view').classList.add('hidden-view');
+        $('layer1-view').classList.add('hidden-view');
+        $('layer2-view').classList.remove('hidden-view');
+        syncLayer2UI();
+      }
+
+      function syncLayer2UI() {
+        // Lost mode
+        const lmTrack = $('toggle-lost-mode');
+        const lmBadge = $('lost-mode-badge');
+        const lmCard = $('lost-mode-card');
+        if (state.lostMode) {
+          lmTrack.className = 'switch-track danger-active';
+          lmBadge.textContent = 'ACTIVE';
+          lmBadge.className = 'text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-red-500/20 border border-red-400/40 text-red-300';
+          lmCard.className = 'glass-card rounded-2xl p-4 mb-4 border border-red-500/50 transition-all shadow-[0_0_28px_rgba(239,68,68,0.16)]';
+          $('health-fakeshut').textContent = 'Armed';
+          $('health-fakeshut').className = 'text-sm font-semibold text-red-300 mt-1';
+          $('btn-sim-poweroff').classList.remove('hidden-view');
+        } else {
+          lmTrack.className = 'switch-track';
+          lmBadge.textContent = 'OFF';
+          lmBadge.className = 'text-[10px] font-mono-tech px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+          lmCard.className = 'glass-card rounded-2xl p-4 mb-4 border border-slate-700/70 transition-all';
+          $('health-fakeshut').textContent = 'Standby';
+          $('health-fakeshut').className = 'text-sm font-semibold text-slate-300 mt-1';
+          $('btn-sim-poweroff').classList.add('hidden-view');
+        }
+
+        $('emergency-num-display').textContent = state.emergencyNumber || 'Not set';
+
+        // Hardware toggles
+        const applyHw = (toggleId, labelId, on) => {
+          $(toggleId).className = on ? 'switch-track active' : 'switch-track';
+          $(labelId).textContent = on ? 'ON' : 'OFF';
+          $(labelId).className = on ? 'text-[10px] font-mono-tech text-emerald-300' : 'text-[10px] font-mono-tech text-slate-400';
+        };
+        applyHw('toggle-gps', 'state-gps', state.hwGps);
+        applyHw('toggle-bt', 'state-bt', state.hwBt);
+        applyHw('toggle-net', 'state-net', state.hwNet);
+        $('health-bt').textContent = state.hwBt ? 'ON' : 'OFF';
+        $('health-bt').className = state.hwBt ? 'text-sm font-semibold text-cyan-300 mt-1' : 'text-sm font-semibold text-slate-400 mt-1';
+
+        renderQuickNotes();
+        renderSecurityLogs();
+      }
+
+      $('btn-back-guest').addEventListener('click', openLayer1);
+      $('btn-lock-owner').addEventListener('click', () => {
+        stopSiren();
+        $('layer2-view').classList.add('hidden-view');
+        $('gate-view').classList.remove('hidden-view');
+        goToStep(1);
+      });
+
+      function promptEmergencyNumber(andActivateLostMode = false) {
+        openActionModal({
+          title: 'Set Emergency Call Number',
+          desc: 'Before LOST MODE turns ON, enter the number shown on the Lock Screen direct-call button.',
+          confirmText: andActivateLostMode ? 'Save & Enable LOST MODE' : 'Save Number',
+          confirmClass: andActivateLostMode ? 'bg-red-500 hover:bg-red-400 text-white' : 'bg-cyan-500 hover:bg-cyan-400 text-slate-950',
+          needsInput: true,
+          inputLabel: 'Phone Number',
+          inputPlaceholder: '+91 XXXXXXXXXX',
+          initialValue: state.emergencyNumber,
+          onConfirm: (val) => {
+            const digits = val.replace(/\D/g, '');
+            if (digits.length < 10) {
+              const err = $('action-modal-error');
+              err.textContent = 'Enter at least 10 digits.';
+              err.classList.remove('hidden-view');
+              return false;
+            }
+            state.emergencyNumber = val;
+            if (andActivateLostMode) {
+              state.lostMode = true;
+              state.hwGps = true;
+              state.hwBt = true;
+              state.hwNet = true;
+              showToast('LOST MODE active • Fake Shutdown armed', 'error', 4000);
+            } else {
+              showToast('Emergency call number saved', 'success');
+            }
+            persistState();
+            syncLayer2UI();
+            return true;
+          }
+        });
+      }
+
+      $('btn-set-emergency').addEventListener('click', () => promptEmergencyNumber(false));
+
+      $('toggle-lost-mode').addEventListener('click', () => {
+        if (!state.lostMode) {
+          if (!state.emergencyNumber) {
+            promptEmergencyNumber(true);
+            return;
+          }
+          state.lostMode = true;
+          state.hwGps = true;
+          state.hwBt = true;
+          state.hwNet = true;
+          persistState();
+          syncLayer2UI();
+          showToast('LOST MODE ON • Device runs normally', 'error', 3600);
+        } else {
+          state.lostMode = false;
+          persistState();
+          syncLayer2UI();
+          showToast('LOST MODE OFF • Fake Shutdown disarmed', 'success');
+        }
+      });
+
+      // Simulate Screen-OFF Fake Shutdown
+      $('btn-sim-poweroff').addEventListener('click', () => {
+        $('fake-shutdown-overlay').classList.remove('hidden-view');
+        $('fake-shutdown-anim').classList.remove('hidden-view');
+        $('fake-shutdown-black').classList.add('hidden-view');
+        setTimeout(() => {
+          $('fake-shutdown-anim').classList.add('hidden-view');
+          $('fake-shutdown-black').classList.remove('hidden-view');
+        }, 1600);
+      });
+      $('exit-fake-shutdown-demo').addEventListener('click', () => {
+        $('fake-shutdown-overlay').classList.add('hidden-view');
+        showToast('Demo closed — real phone stays off until LOST MODE: OFF', 'info', 3800);
+      });
+
+      // Hardware Toggles
+      $('toggle-gps').addEventListener('click', () => {
+        state.hwGps = !state.hwGps;
+        syncLayer2UI();
+        showToast(`Remote GPS ${state.hwGps ? 'ON' : 'OFF'}`, 'info');
+      });
+      $('toggle-bt').addEventListener('click', () => {
+        state.hwBt = !state.hwBt;
+        syncLayer2UI();
+        showToast(`Remote Bluetooth ${state.hwBt ? 'ON' : 'OFF'}`, 'info');
+      });
+      $('toggle-net').addEventListener('click', () => {
+        if (state.hwNet) {
+          openActionModal({
+            title: 'Turn Internet OFF?',
+            desc: 'Turning off Mobile Data remotely disconnects web commands until the phone reconnects.',
+            confirmText: 'Turn OFF',
+            confirmClass: 'bg-amber-500 hover:bg-amber-400 text-slate-950',
+            onConfirm: () => {
+              state.hwNet = false;
+              syncLayer2UI();
+              showToast('Remote Internet OFF queued', 'warn');
+            }
+          });
+        } else {
+          state.hwNet = true;
+          syncLayer2UI();
+          showToast('Remote Internet ON', 'success');
+        }
+      });
+
+      // Ping GPS
+      $('btn-ping-gps').addEventListener('click', () => {
+        $('gps-updated-text').textContent = `Updated just now (${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })})`;
+        showToast('Pulse GPS pinged (15s burst)', 'success');
+      });
+
+      // Siren Synth
+      function startSiren() {
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          sirenOsc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          sirenOsc.type = 'sawtooth';
+          sirenOsc.frequency.value = 680;
+          gain.gain.value = 0.08;
+          sirenOsc.connect(gain);
+          gain.connect(audioCtx.destination);
+          sirenOsc.start();
+          let high = false;
+          sirenTimer = setInterval(() => {
+            high = !high;
+            if (sirenOsc) sirenOsc.frequency.setValueAtTime(high ? 1120 : 680, audioCtx.currentTime);
+          }, 340);
+        } catch (e) {}
+      }
+
+      function stopSiren() {
+        if (sirenTimer) { clearInterval(sirenTimer); sirenTimer = null; }
+        if (sirenOsc) { try { sirenOsc.stop(); } catch (e) {} sirenOsc = null; }
+        state.sirenOn = false;
+        $('cmd-siren-label').textContent = 'Play Siren';
+        $('cmd-siren-label').className = 'text-xs font-bold text-amber-300';
+      }
+
+      // 4 Remote Commands
+      $('cmd-photo').addEventListener('click', () => showToast('Silent camera capture command queued', 'info'));
+      $('cmd-lock').addEventListener('click', () => showToast('Device locked • Face Lock enforced', 'success'));
+      $('cmd-siren').addEventListener('click', () => {
+        if (!state.sirenOn) {
+          state.sirenOn = true;
+          $('cmd-siren-label').textContent = 'Stop Siren';
+          $('cmd-siren-label').className = 'text-xs font-bold text-red-400';
+          startSiren();
+          showToast('Siren playing (DND overridden)', 'warn');
+        } else {
+          stopSiren();
+          showToast('Siren stopped', 'info');
+        }
+      });
+      $('cmd-wipe').addEventListener('click', () => {
+        openActionModal({
+          title: 'Wipe Personal Vault?',
+          desc: 'Step 1/2: This permanently deletes encrypted vault data on Realme P4R.',
+          confirmText: 'Continue',
+          confirmClass: 'bg-red-500 hover:bg-red-400 text-white',
+          onConfirm: () => {
+            setTimeout(() => {
+              openActionModal({
+                title: 'Final Confirmation',
+                desc: 'Step 2/2: Confirm remote vault wipe command.',
+                confirmText: 'Confirm Wipe',
+                confirmClass: 'bg-red-600 hover:bg-red-500 text-white',
+                onConfirm: () => showToast('Preview: Wipe Vault command confirmed (no real data erased)', 'error', 4200)
+              });
+            }, 120);
+          }
+        });
+      });
+
+      // Quick Notes
+      function renderQuickNotes() {
+        const list = $('quick-notes-list');
+        if (!state.quickNotes.length) {
+          list.innerHTML = '<div class="text-xs text-slate-500 text-center py-2">No synced notes yet.</div>';
+          return;
+        }
+        list.innerHTML = state.quickNotes.map((n) => `
+          <div class="glass-sub rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <div class="text-slate-100 break-words">${escapeHtml(n.text)}</div>
+              <div class="text-[10px] font-mono-tech text-slate-500 mt-0.5">${n.pinned ? 'Pinned • ' : ''}${escapeHtml(n.ts)}</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" class="note-pin text-[10px] px-2 py-1 rounded-lg border ${n.pinned ? 'border-cyan-400/40 text-cyan-300 bg-cyan-500/10' : 'border-slate-700 text-slate-400'}" data-id="${escapeHtml(n.id)}">${n.pinned ? 'Unpin' : 'Pin'}</button>
+              <button type="button" class="note-del text-[10px] px-2 py-1 rounded-lg border border-slate-700 text-red-300 hover:border-red-400/40" data-id="${escapeHtml(n.id)}">Del</button>
+            </div>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('.note-pin').forEach((b) => {
+          b.addEventListener('click', () => {
+            const item = state.quickNotes.find((x) => x.id === b.dataset.id);
+            if (item) { item.pinned = !item.pinned; persistState(); renderQuickNotes(); }
+          });
+        });
+        list.querySelectorAll('.note-del').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.quickNotes = state.quickNotes.filter((x) => x.id !== b.dataset.id);
+            persistState();
+            renderQuickNotes();
+          });
+        });
+      }
+
+      $('quick-note-input').addEventListener('input', () => {
+        $('notes-sync-status').textContent = $('quick-note-input').value.trim() ? 'Unsaved Draft' : 'Saved on Phone';
+        $('notes-sync-status').className = $('quick-note-input').value.trim()
+          ? 'text-[10px] font-mono-tech text-amber-300'
+          : 'text-[10px] font-mono-tech text-emerald-300';
+      });
+      $('btn-add-note').addEventListener('click', () => {
+        const text = $('quick-note-input').value.trim();
+        if (!text) return;
+        state.quickNotes.unshift({
+          id: `n_${Date.now()}`,
+          text,
+          pinned: false,
+          ts: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        });
+        $('quick-note-input').value = '';
+        $('notes-sync-status').textContent = 'Saved on Phone';
+        $('notes-sync-status').className = 'text-[10px] font-mono-tech text-emerald-300';
+        persistState();
+        renderQuickNotes();
+        showToast('Note synced', 'success');
+      });
+
+      // Security Logs Tabs
+      $('tab-visitors').addEventListener('click', () => {
+        $('visitor-log-panel').classList.remove('hidden-view');
+        $('intruder-log-panel').classList.add('hidden-view');
+        $('tab-visitors').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 transition';
+        $('tab-intruders').className = 'px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-700/70 text-slate-400 transition';
+      });
+      $('tab-intruders').addEventListener('click', () => {
+        $('intruder-log-panel').classList.remove('hidden-view');
+        $('visitor-log-panel').classList.add('hidden-view');
+        $('tab-intruders').className = 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-500/15 border border-red-400/35 text-red-300 transition';
+        $('tab-visitors').className = 'px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-900 border border-slate-700/70 text-slate-400 transition';
+      });
+
+      function renderSecurityLogs() {
+        $('visitor-count').textContent = String(state.visitorLogs.length);
+        $('intruder-count').textContent = String(state.intruderLogs.length);
+
+        const vPanel = $('visitor-log-panel');
+        vPanel.innerHTML = state.visitorLogs.length
+          ? state.visitorLogs.map((v) => `
+            <div class="glass-sub rounded-xl p-3 text-xs">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-semibold text-white">${escapeHtml(v.name)} <span class="font-mono-tech text-cyan-300">${escapeHtml(v.id)}</span></span>
+                <span class="text-[10px] font-mono-tech text-slate-400">${escapeHtml(v.ts)}</span>
+              </div>
+              <div class="text-[11px] text-slate-300">${escapeHtml(v.email)} • ${escapeHtml(v.mobile)}</div>
+              <div class="text-[10px] font-mono-tech text-slate-500 mt-1">${escapeHtml(v.device)} • ${escapeHtml(v.screen)} • ${escapeHtml(v.tz)}</div>
+            </div>
+          `).join('')
+          : '<div class="text-xs text-slate-500 text-center py-3">No QR visitors logged yet.</div>';
+
+        const iPanel = $('intruder-log-panel');
+        iPanel.innerHTML = state.intruderLogs.length
+          ? state.intruderLogs.map((x) => `
+            <div class="glass-sub rounded-xl p-3 text-xs border border-red-500/20">
+              <div class="flex items-center justify-between gap-2 mb-1">
+                <span class="font-semibold text-red-300">${escapeHtml(x.reason)}</span>
+                <span class="text-[10px] font-mono-tech text-slate-400">${escapeHtml(x.ts)}</span>
+              </div>
+              <div class="text-[11px] text-slate-300">Target: ${escapeHtml(x.target)}</div>
+              <div class="text-[10px] font-mono-tech text-slate-500 mt-1">${escapeHtml(x.device)} • ${escapeHtml(x.tz)}</div>
+            </div>
+          `).join('')
+          : '<div class="text-xs text-slate-500 text-center py-3">No intruder alerts yet.</div>';
+      }
+
+      // ================== SMART DOCUMENT SCANNER ==================
+      let docImageObj = null;
+      let docBounds = null;
+      let docMode = 'bw';
+      let savedDocs = [];
+
+      function detectDocumentBounds(img) {
+        const w = Math.min(320, img.width);
+        const h = Math.max(120, Math.round(img.height * (w / img.width)));
+        const off = document.createElement('canvas');
+        off.width = w; off.height = h;
+        const ctx = off.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+        const data = ctx.getImageData(0, 0, w, h).data;
+
+        let sum = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          sum += 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        }
+        const avg = sum / (w * h);
+        const thresh = Math.max(85, Math.min(205, avg * 1.06));
+
+        let minX = w, maxX = 0, minY = h, maxY = 0, hits = 0;
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const p = (y * w + x) * 4;
+            const lum = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+            if (lum > thresh) {
+              hits++;
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+        const coverage = hits / (w * h);
+        if (coverage < 0.08 || maxX - minX < w * 0.25 || maxY - minY < h * 0.25) {
+          return { x: 0.04, y: 0.04, w: 0.92, h: 0.92 };
+        }
+        const pad = 0.02;
+        const rx = Math.max(0, minX / w - pad);
+        const ry = Math.max(0, minY / h - pad);
+        const rw = Math.min(1 - rx, (maxX - minX) / w + pad * 2);
+        const rh = Math.min(1 - ry, (maxY - minY) / h + pad * 2);
+        return { x: rx, y: ry, w: rw, h: rh };
+      }
+
+      function renderDocumentScan() {
+        if (!docImageObj || !docBounds) return;
+        const detectC = $('doc-detect-canvas');
+        const outC = $('doc-output-canvas');
+        const dispW = Math.min(420, docImageObj.width);
+        const dispH = Math.round(docImageObj.height * (dispW / docImageObj.width));
+
+        // 1. Yellow highlight overlay canvas
+        detectC.width = dispW;
+        detectC.height = dispH;
+        const dctx = detectC.getContext('2d');
+        dctx.drawImage(docImageObj, 0, 0, dispW, dispH);
+
+        const bx = docBounds.x * dispW;
+        const by = docBounds.y * dispH;
+        const bw = docBounds.w * dispW;
+        const bh = docBounds.h * dispH;
+
+        dctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        dctx.fillRect(0, 0, dispW, by);
+        dctx.fillRect(0, by + bh, dispW, dispH - (by + bh));
+        dctx.fillRect(0, by, bx, bh);
+        dctx.fillRect(bx + bw, by, dispW - (bx + bw), bh);
+
+        dctx.fillStyle = 'rgba(250, 204, 21, 0.14)';
+        dctx.fillRect(bx, by, bw, bh);
+        dctx.strokeStyle = '#facc15';
+        dctx.lineWidth = 3;
+        dctx.strokeRect(bx, by, bw, bh);
+
+        // Yellow corner dots
+        dctx.fillStyle = '#fde047';
+        [[bx, by], [bx + bw, by], [bx, by + bh], [bx + bw, by + bh]].forEach(([cx, cy]) => {
+          dctx.beginPath();
+          dctx.arc(cx, cy, 5, 0, Math.PI * 2);
+          dctx.fill();
+        });
+
+        // 2. Cropped + Enhanced Fresh PNG canvas
+        const sx = Math.round(docBounds.x * docImageObj.width);
+        const sy = Math.round(docBounds.y * docImageObj.height);
+        const sw = Math.max(10, Math.round(docBounds.w * docImageObj.width));
+        const sh = Math.max(10, Math.round(docBounds.h * docImageObj.height));
+
+        const outW = Math.min(1000, sw);
+        const outH = Math.round(sh * (outW / sw));
+        outC.width = outW;
+        outC.height = outH;
+        const octx = outC.getContext('2d');
+        octx.drawImage(docImageObj, sx, sy, sw, sh, 0, 0, outW, outH);
+
+        const imgData = octx.getImageData(0, 0, outW, outH);
+        const px = imgData.data;
+
+        // Compute brightness stats for clean shadow removal
+        let minL = 255, maxL = 0;
+        for (let i = 0; i < px.length; i += 16) {
+          const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+          if (lum < minL) minL = lum;
+          if (lum > maxL) maxL = lum;
+        }
+        const span = Math.max(40, maxL - minL);
+
+        for (let i = 0; i < px.length; i += 4) {
+          if (docMode === 'bw') {
+            const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+            const norm = (lum - minL) / span;
+            const crisp = Math.min(255, Math.max(0, (norm - 0.12) * 1.42 * 255));
+            px[i] = crisp;
+            px[i + 1] = crisp;
+            px[i + 2] = crisp;
+          } else {
+            px[i] = Math.min(255, Math.max(0, ((px[i] - minL) / span) * 265));
+            px[i + 1] = Math.min(255, Math.max(0, ((px[i + 1] - minL) / span) * 265));
+            px[i + 2] = Math.min(255, Math.max(0, ((px[i + 2] - minL) / span) * 265));
+          }
+        }
+        octx.putImageData(imgData, 0, 0);
+
+        const pngUrl = outC.toDataURL('image/png');
+        const fname = `kairo_scan_${Date.now()}.png`;
+        const dl = $('btn-doc-download');
+        dl.href = pngUrl;
+        dl.download = fname;
+        $('doc-analyze-status').textContent = `Fresh PNG ready (${outW}×${outH}px • ${docMode === 'bw' ? 'Crisp Doc' : 'Clean Color'})`;
+        return { pngUrl, fname, outW, outH };
+      }
+
+      function renderSavedDocs() {
+        const list = $('doc-saved-list');
+        if (!savedDocs.length) {
+          list.innerHTML = '';
+          return;
+        }
+        list.innerHTML = savedDocs.slice(0, 3).map((d) => `
+          <div class="glass-sub rounded-xl px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+            <span class="text-slate-200 truncate font-mono-tech">${escapeHtml(d.fname)}</span>
+            <a href="${d.pngUrl}" download="${escapeHtml(d.fname)}" class="text-emerald-300 hover:text-emerald-200 font-semibold shrink-0">Download</a>
+          </div>
+        `).join('');
+      }
+
+      $('doc-file-input').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            docImageObj = img;
+            docBounds = detectDocumentBounds(img);
+            $('doc-workspace').classList.remove('hidden-view');
+            const res = renderDocumentScan();
+            if (res) {
+              savedDocs.unshift(res);
+              renderSavedDocs();
+            }
+            showToast('Document detected in yellow & cleaned as PNG', 'success');
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+
+      $('btn-doc-bw').addEventListener('click', () => {
+        docMode = 'bw';
+        $('btn-doc-bw').className = 'px-3 py-1.5 rounded-xl text-[11px] font-semibold border border-yellow-400/50 bg-yellow-400/15 text-yellow-200 transition';
+        $('btn-doc-color').className = 'px-3 py-1.5 rounded-xl text-[11px] font-medium border border-slate-700 bg-slate-900 text-slate-200 hover:border-yellow-400/50 transition';
+        renderDocumentScan();
+      });
+      $('btn-doc-color').addEventListener('click', () => {
+        docMode = 'color';
+        $('btn-doc-color').className = 'px-3 py-1.5 rounded-xl text-[11px] font-semibold border border-yellow-400/50 bg-yellow-400/15 text-yellow-200 transition';
+        $('btn-doc-bw').className = 'px-3 py-1.5 rounded-xl text-[11px] font-medium border border-slate-700 bg-slate-900 text-slate-200 hover:border-yellow-400/50 transition';
+        renderDocumentScan();
+      });
+
+      // Init
+      updateAuthModeLabel();
+      goToStep(1);
+    })();
+  </script>
+</body>
+</html>
